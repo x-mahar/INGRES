@@ -1,6 +1,6 @@
 import re
 from typing import Dict, Any
-from database import DatabaseHelper
+from app.database import DatabaseHelper
 from difflib import get_close_matches
 
 

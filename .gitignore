@@ -1,0 +1,15 @@
+# Create .gitignore with Python-specific exclusions
+echo ".venv/" > .gitignore
+echo "__pycache__/" >> .gitignore
+echo "*.pyc" >> .gitignore
+echo "*.pyo" >> .gitignore
+echo "*.pyd" >> .gitignore
+echo ".Python" >> .gitignore
+echo "env/" >> .gitignore
+echo "venv/" >> .gitignore
+echo "ENV/" >> .gitignore
+echo "env.bak/" >> .gitignore
+echo "venv.bak/" >> .gitignore
+echo ".vscode/" >> .gitignore
+echo ".idea/" >> .gitignore
+echo "*.log" >> .gitignore

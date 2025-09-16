@@ -48,7 +48,9 @@ export const queryGroundwater = async (query) => {
       return {
         answer: data.message || 'Here are the results for your query:',
         data: data.results || null,
-        parsed: data.parsed || null
+        parsed: data.parsed || null,
+        // Include the original data for reference
+        originalData: data
       };
     }
 

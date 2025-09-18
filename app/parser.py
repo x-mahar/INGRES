@@ -9,50 +9,54 @@ class QueryParser:
         self.db = DatabaseHelper()
 
         # Load possible values from DB
-        self.states = [s for s in self.db.get_all_states()]
-        self.statuses = [s for s in self.db.get_status_categories()]
+        self.states = [s.strip() for s in self.db.get_all_states()]
+        self.statuses = [s.strip() for s in self.db.get_status_categories()]
         self.years = [str(y) for y in self.db.get_available_years()]
         print("States loaded from DB:", self.states)
 
+        # Lowercase caches for faster comparisons
+        self.states_lower = [s.lower() for s in self.states]
+        self.statuses_lower = [s.lower() for s in self.statuses]
+
     def parse_query(self, query: str) -> Dict[str, Any]:
-
         parsed: Dict[str, Any] = {}
-        q_lower = query.lower()
+        q_lower = query.lower().strip()
 
-        # Year range (2017, 2020 / 2017-2020)
+        # Year range (e.g., 2017-2020 or 2017 to 2020)
         range_match = re.search(r"(\d{4})\s*(?:to|-)\s*(\d{4})", q_lower)
         if range_match:
             parsed["year_from"] = int(range_match.group(1))
             parsed["year_to"] = int(range_match.group(2))
         else:
-            #Single year
+            # Single year
             year_match = re.search(r"\b(19\d{2}|20\d{2})\b", q_lower)
             if year_match:
                 parsed["year"] = int(year_match.group(1))
 
-        #State (case-insensitive exact match)
-        for state in self.states:
-            if state.lower() in q_lower:   # always lowercase compare
-                parsed["state"] = state    # keep DB spelling
+        # State (exact match)
+        for idx, state in enumerate(self.states_lower):
+            if state in q_lower:
+                parsed["state"] = self.states[idx]
                 break
 
-        #Fuzzy match fallback
+        # Fuzzy state match if exact not found
         if "state" not in parsed:
-            match = get_close_matches(q_lower, [s.lower() for s in self.states], n=1, cutoff=0.7)
+            match = get_close_matches(q_lower, self.states_lower, n=1, cutoff=0.8)
             if match:
-                idx = [s.lower() for s in self.states].index(match[0])
+                idx = self.states_lower.index(match[0])
                 parsed["state"] = self.states[idx]
 
-        #Status (case-insensitive)
-        for status in self.statuses:
-            if status and status.lower() in q_lower:
-                parsed["status"] = status
+        # Status (exact match)
+        for idx, status in enumerate(self.statuses_lower):
+            if status in q_lower:
+                parsed["status"] = self.statuses[idx]
                 break
 
+        # Fuzzy status match
         if "status" not in parsed:
-            match = get_close_matches(q_lower, [s.lower() for s in self.statuses], n=1, cutoff=0.7)
+            match = get_close_matches(q_lower, self.statuses_lower, n=1, cutoff=0.8)
             if match:
-                idx = [s.lower() for s in self.statuses].index(match[0])
+                idx = self.statuses_lower.index(match[0])
                 parsed["status"] = self.statuses[idx]
 
         return parsed
@@ -66,7 +70,7 @@ if __name__ == "__main__":
     print("  'Groundwater status in Punjab from 2017 to 2020'")
 
     while True:
-        q = input("\nYour query > ")
+        q = input("\nYour query > ").strip()
         if q.lower() in ["exit", "quit"]:
             print("Goodbye")
             break

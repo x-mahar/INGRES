@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { GroundwaterStatusSection } from "./sections/GroundwaterStatusSection/GroundwaterStatusSection";
 
@@ -29,7 +28,7 @@ export const Frame = () => {
     const updateScreenSize = () => {
       const width = window.innerWidth;
       const height = window.innerHeight;
-      
+
       setScreenSize({
         width,
         height,
@@ -53,10 +52,10 @@ export const Frame = () => {
 
     // Add event listeners
     window.addEventListener('resize', handleResize, { passive: true });
-    
+
     // Handle orientation changes for mobile devices
     window.addEventListener('orientationchange', updateScreenSize);
-    
+
     // Cleanup
     return () => {
       clearTimeout(resizeTimer);
@@ -94,7 +93,7 @@ export const Frame = () => {
   };
 
   return (
-    <div 
+    <div
       className={`flex h-[100dvh] w-full bg-gray-100 overflow-hidden ${getLayoutClasses()}`}
       style={{
         '--safe-area-inset-bottom': 'env(safe-area-inset-bottom, 0px)',
@@ -102,15 +101,15 @@ export const Frame = () => {
       }}
     >
       <div className={`flex-1 flex flex-col min-w-0 ${getContentClasses()}`}>
-        <GroundwaterStatusSection 
-          isMobile={screenSize.isMobile} 
+        <GroundwaterStatusSection
+          isMobile={screenSize.isMobile}
           isSidebarOpen={isSidebarOpen}
           onToggleSidebar={toggleSidebar}
         />
       </div>
-      
+
       {/* Add any additional layout components here */}
-      
+
       {/* Safe area for mobile devices with notches/homescreen indicators */}
       <style jsx global>{`
         @supports (padding: max(0px)) {

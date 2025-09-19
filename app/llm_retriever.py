@@ -3,7 +3,7 @@ import pickle
 from sentence_transformers import SentenceTransformer
 import subprocess
 
-def load_faiss_index(index_path="data/GW_faiss.index", metadata_path="data/GW_metadata.pkl"):
+def load_faiss_index(index_path="data/faiss_index.index", metadata_path="data/chunks.pkl"):
     index = faiss.read_index(index_path)
     with open(metadata_path, "rb") as f:
         metadata = pickle.load(f)

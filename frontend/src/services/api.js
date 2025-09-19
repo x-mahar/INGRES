@@ -10,7 +10,7 @@ export const queryGroundwater = async (query) => {
     };
   }
 
-  const url = `${API_BASE_URL}/query?user_query=${encodeURIComponent(query)}`;
+  const url = `${API_BASE_URL}/chat?user_query=${encodeURIComponent(query)}`;
   console.log('Making request to:', url);
   
   try {

@@ -31,7 +31,7 @@ import { queryGroundwater } from "../../../../services/api";
 
 //   const renderDataContent = () => {
 //     if (!data) return null;
-    
+
 //     // If data is a string, display it directly
 //     if (typeof data === 'string') {
 //       return (
@@ -40,7 +40,7 @@ import { queryGroundwater } from "../../../../services/api";
 //         </div>
 //       );
 //     }
-    
+
 //     // If data has results array, display each result
 //     if (data.results && Array.isArray(data.results)) {
 //       return (
@@ -63,7 +63,7 @@ import { queryGroundwater } from "../../../../services/api";
 //         </div>
 //       );
 //     }
-    
+
 //     // If data is a regular object, display its values with each field on a new line
 //     return (
 //       <div className="mt-4 p-3 bg-slate-100 rounded-md">
@@ -123,7 +123,7 @@ const Message = ({ role, content, data, isMobile = false }) => {
 
   const renderDataContent = () => {
     if (!data) return null;
-    
+
     // Handle the specific API response format
     if (data.parsed || (data.results && Array.isArray(data.results))) {
       return (
@@ -147,7 +147,7 @@ const Message = ({ role, content, data, isMobile = false }) => {
               </div>
             </div>
           )}
-          
+
           {/* Display results in a table format for better readability */}
           {data.results && data.results.length > 0 && (
             <>
@@ -157,8 +157,8 @@ const Message = ({ role, content, data, isMobile = false }) => {
                   <thead>
                     <tr className="bg-slate-100">
                       {['state', 'year', 'extraction_bcm', 'resource_bcm', 'stage_percent'].map((key) => (
-                        <th 
-                          key={key} 
+                        <th
+                          key={key}
                           className="px-4 py-2 text-left font-semibold text-gray-700 capitalize border-b border-gray-200"
                         >
                           {key.replace(/_/g, ' ')}
@@ -184,7 +184,7 @@ const Message = ({ role, content, data, isMobile = false }) => {
         </div>
       );
     }
-    
+
     // If data is a string, display it directly
     if (typeof data === 'string') {
       return (
@@ -193,7 +193,7 @@ const Message = ({ role, content, data, isMobile = false }) => {
         </div>
       );
     }
-    
+
     // If data is a regular object, display its values with each field on a new line
     return (
       <div className="mt-4 p-3 bg-slate-100 rounded-md">
@@ -234,10 +234,10 @@ const Message = ({ role, content, data, isMobile = false }) => {
   );
 };
 
-const InfoSection = ({ 
-  recentSearches = [], 
-  onSearchClick, 
-  onNewChat, 
+const InfoSection = ({
+  recentSearches = [],
+  onSearchClick,
+  onNewChat,
   onClearRecent,
   isSidebarOpen = true,
   onToggleSidebar,
@@ -263,7 +263,7 @@ const InfoSection = ({
 
       {/* New Chat Button - Fixed */}
       <div className="px-3 sm:px-4 py-2 flex-shrink-0">
-        <Button 
+        <Button
           className="w-full h-10 sm:h-11 bg-teal-500 hover:bg-teal-600 rounded-lg flex items-center justify-center sm:justify-start gap-2 sm:gap-3 px-3"
           onClick={onNewChat}
         >
@@ -318,17 +318,16 @@ const InfoSection = ({
         {recentSearches.length > 0 ? (
           <div className="space-y-1">
             {recentSearches.map((session) => (
-              <div 
+              <div
                 key={session.id}
-                className={`flex items-center justify-between cursor-pointer rounded p-2 transition-colors ${
-                  currentSessionId === session.id ? 'bg-gray-200' : 'hover:bg-gray-100'
-                }`}
+                className={`flex items-center justify-between cursor-pointer rounded p-2 transition-colors ${currentSessionId === session.id ? 'bg-gray-200' : 'hover:bg-gray-100'
+                  }`}
                 onClick={() => onSearchClick(session)}
               >
                 <div className="flex-1 min-w-0">
                   <div className="font-inter font-medium text-gray-800 text-sm leading-tight truncate">
-                    {session.title.length > 30 
-                      ? `${session.title.charAt(0).toUpperCase() + session.title.slice(1).substring(0, 29)}...` 
+                    {session.title.length > 30
+                      ? `${session.title.charAt(0).toUpperCase() + session.title.slice(1).substring(0, 29)}...`
                       : session.title.charAt(0).toUpperCase() + session.title.slice(1)}
                   </div>
                 </div>
@@ -371,10 +370,10 @@ const InfoSection = ({
   );
 };
 
-export const GroundwaterStatusSection = ({ 
-  isMobile = false, 
-  isSidebarOpen = true, 
-  onToggleSidebar = () => {} 
+export const GroundwaterStatusSection = ({
+  isMobile = false,
+  isSidebarOpen = true,
+  onToggleSidebar = () => { }
 }) => {
   const [messages, setMessages] = useState([
     {
@@ -424,17 +423,17 @@ export const GroundwaterStatusSection = ({
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
-      
+
       setChatSessions(prev => ({
         ...prev,
         [newSessionId]: newSession
       }));
-      
+
       setRecentSearches(prev => [
         { id: newSessionId, title: input, timestamp: newSession.createdAt },
         ...prev.filter(session => session.id !== newSessionId)
       ].slice(0, 10));
-      
+
       setCurrentSessionId(newSessionId);
       setIsNewChat(false);
     } else {
@@ -444,7 +443,7 @@ export const GroundwaterStatusSection = ({
         messages: [...messages, userMessage],
         updatedAt: new Date().toISOString()
       };
-      
+
       setChatSessions(prev => ({
         ...prev,
         [currentSessionId]: updatedSession
@@ -457,10 +456,10 @@ export const GroundwaterStatusSection = ({
 
     try {
       const response = await queryGroundwater(input);
-      
+
       // Handle the API response data structure
       let cleanData = null;
-      
+
       // If we have the original data from the API, use that directly
       if (response.originalData) {
         cleanData = {
@@ -475,14 +474,14 @@ export const GroundwaterStatusSection = ({
           results: Array.isArray(response.data) ? response.data : (response.data ? [response.data] : null)
         };
       }
-      
+
       const assistantMessage = {
         id: Date.now() + 1,
         role: 'assistant',
         content: response.answer || "Here's the information you requested:",
         data: cleanData
       };
-      
+
       setMessages(prev => [...prev, assistantMessage]);
     } catch (error) {
       console.error('Error:', error);
@@ -511,7 +510,7 @@ export const GroundwaterStatusSection = ({
       setMessages(selectedSession.messages);
       setCurrentSessionId(session.id);
       setIsNewChat(false);
-      
+
       // Just update the current session ID without changing the order
       setCurrentSessionId(session.id);
     }
@@ -540,7 +539,7 @@ export const GroundwaterStatusSection = ({
   return (
     <div className="w-full h-full bg-gray-50 flex">
       {(!isMobile || sidebarOpen) && (
-        <InfoSection 
+        <InfoSection
           recentSearches={recentSearches}
           onSearchClick={handleSearchClick}
           onNewChat={handleNewChat}
@@ -550,7 +549,7 @@ export const GroundwaterStatusSection = ({
           currentSessionId={currentSessionId}
         />
       )}
-      
+
       <div className={`flex-1 flex flex-col h-screen max-w-full overflow-hidden transition-all duration-300 ${sidebarOpen && !isMobile ? 'ml-0' : ''}`}>
         <header className={`w-full ${isMobile ? 'h-14' : 'h-16'} bg-white border-b border-gray-200 flex-shrink-0`}>
           <div className="flex items-center justify-between h-full px-3 sm:px-4 md:px-6 w-full max-w-[100vw] mx-auto">
@@ -577,9 +576,9 @@ export const GroundwaterStatusSection = ({
               </div>
             </div>
             <div className="flex gap-1 sm:gap-2">
-              <Button 
-                variant="ghost" 
-                size="icon" 
+              <Button
+                variant="ghost"
+                size="icon"
                 className="w-12 h-12 sm:w-14 sm:h-14 p-0 hover:bg-gray-100 rounded-full transition-all duration-200 hover:scale-105 active:scale-95"
                 aria-label="Settings"
               >
@@ -589,9 +588,9 @@ export const GroundwaterStatusSection = ({
                   src="https://c.animaapp.com/mfdg19mjyz3AIn/img/button-7.svg"
                 />
               </Button>
-              <Button 
-                variant="ghost" 
-                size="icon" 
+              <Button
+                variant="ghost"
+                size="icon"
                 className="w-12 h-12 sm:w-14 sm:h-14 p-0 hover:bg-gray-100 rounded-full transition-all duration-200 hover:scale-105 active:scale-95"
                 aria-label="Help"
               >

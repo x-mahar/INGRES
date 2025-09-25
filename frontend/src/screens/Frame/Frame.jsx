@@ -120,7 +120,7 @@ export const Frame = () => {
             padding-top: max(12px, env(safe-area-inset-top));
           }
         }
-        
+
         /* Prevent zoom on mobile devices when focusing inputs */
         @media screen and (max-width: ${BREAKPOINTS.md}px) {
           input, select, textarea {

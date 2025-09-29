@@ -1,65 +1,39 @@
-# main.py
-from fastapi import FastAPI, Query
-from typing import Dict, Any
-from fastapi.middleware.cors import CORSMiddleware
-
+from fastapi import FastAPI
 from app.parser import QueryParser
-from app import llm_retriever  # manual retriever for PDF RAG
+from app.visualizer import SimpleVisualizer
 
-# -----------------------------
-# FastAPI setup
-# -----------------------------
-app = FastAPI(title="INGRES Chatbot Backend")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# -----------------------------
-# Load DB parser
-# -----------------------------
+app = FastAPI()
 parser = QueryParser()
 
-# -----------------------------
-# Load FAISS index + metadata + model once at startup
-# -----------------------------
-index, metadata, retriever_model = llm_retriever.load_faiss_index(
-    index_path="data/faiss_index.index",
-    metadata_path="data/chunks.pkl"
-)
-
-
-# -----------------------------
-# Endpoints
-# -----------------------------
 @app.get("/")
 def root():
-    return {"message": "INGRES Chatbot API running ✅"}
-
-
+    return {"message": "INGRES API running"}
 
 @app.get("/query")
 def chat(user_query: str):
-    parsed = parser.parse_query(user_query)
-
-    # Only query DB if all required fields exist
-    if "state" in parsed and ("year" in parsed or ("year_from" in parsed and "year_to" in parsed)):
+    try:
+        # Parse query
+        parsed = parser.parse_query(user_query)
+        print(f"Parsed: {parsed}")
+        
+        # Get data
         results = parser.db.query_groundwater_data(parsed)
+        print(f"Found {len(results)} records")
+        
+        # Create visualization
+        visualizer = SimpleVisualizer()
+        chart_image = visualizer.create_simple_chart(results, user_query, "Groundwater Analysis")
+        print("Visualization generated")
+        
         return {
-            "source": "db",
-            "parsed": parsed,
-            "results": results if results else "No data found"
-        }
-    else:
-        # Fallback → Manual / PDF RAG
-        top_chunks = llm_retriever.search_faiss(user_query, index, metadata, retriever_model, top_k=5)
-        answer = llm_retriever.ask_llm_ollama(user_query, top_chunks, model_name="mistral")
-        return {
-            "source": "manual",
             "query": user_query,
-            "answer": answer
+            "parsed_params": parsed,
+            "data_count": len(results),
+            "visualization_type": "chart" if any(word in user_query.lower() for word in ['chart', 'graph', 'plot', 'bar', 'line']) else "table",
+            "chart_image": chart_image,
+            "data": results[:3]  # Preview only
         }
+        
+    except Exception as e:
+        print(f"Error: {e}")
+        return {"error": str(e)}

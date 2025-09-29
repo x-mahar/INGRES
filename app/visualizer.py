@@ -1,186 +1,153 @@
+# visualizer.py - Visualization helper for groundwater data
 import matplotlib.pyplot as plt
-from io import BytesIO
+import pandas as pd
+from typing import List, Dict, Any
+import io
 import base64
-from typing import List, Dict
 
-class SimpleVisualizer:
+
+class GroundwaterVisualizer:
     def __init__(self):
-        plt.rcParams['font.size'] = 10
-        # Better colors
-        self.colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FECA57', '#FF9FF3', '#54A0FF', '#5F27CD']
-    
-    def create_simple_chart(self, data: List[Dict], query: str = "", title: str = "Groundwater Data") -> str:
+        self.db_helper = None  # Will be injected
+
+    def create_comparison_chart(self, data: List[Dict], metric: str, chart_type: str = "bar"):
+        """Create comparison charts for groundwater data"""
         if not data:
-            return self._create_empty_chart("No data available")
-        
-        try:
-            q_lower = query.lower()
-            
-            # Analyze data
-            years_in_data = list(set([item.get('year', 0) for item in data]))
-            states_in_data = list(set([item.get('state', '') for item in data]))
-            
-            # 1. DECIDE IF CHART IS NEEDED
-            # Chart NOT needed for simple queries
-            if (len(states_in_data) == 1 and len(years_in_data) == 1 and len(data) <= 2 and
-                not any(word in q_lower for word in ['chart', 'graph', 'plot', 'bar', 'line'])):
-                return self._create_simple_table(data, title)
-            
-            # 2. USER PREFERENCE DETECTION
-            if 'bar' in q_lower or 'compare' in q_lower or 'vs' in q_lower or 'across' in q_lower:
-                return self._create_bar_chart(data, title)
-            elif 'line' in q_lower or 'trend' in q_lower or 'over time' in q_lower or 'historical' in q_lower:
-                return self._create_line_chart(data, title)
-            elif 'chart' in q_lower or 'graph' in q_lower or 'plot' in q_lower:
-                if len(years_in_data) > 1:
-                    return self._create_line_chart(data, title)
-                else:
-                    return self._create_bar_chart(data, title)
-            
-            # 3. AUTOMATIC DETECTION
-            if len(years_in_data) > 1 or len(states_in_data) > 1:
-                if len(years_in_data) > 1:
-                    return self._create_line_chart(data, title)
-                else:
-                    return self._create_bar_chart(data, title)
-            else:
-                return self._create_simple_table(data, title)
-                
-        except Exception as e:
-            return self._create_empty_chart(f"Error: {str(e)}")
-    
-    def _create_line_chart(self, data: List[Dict], title: str) -> str:
-        """Line chart for multiple years"""
-        fig, ax = plt.subplots(figsize=(12, 7))
-        
-        # Group by state
-        states_data = {}
-        for item in data:
-            state = item.get('state', 'Unknown')
-            if state not in states_data:
-                states_data[state] = []
-            states_data[state].append(item)
-        
-        # Plot each state
-        for i, (state, state_data) in enumerate(states_data.items()):
-            state_data.sort(key=lambda x: x.get('year', 0))
-            years = [item.get('year', 0) for item in state_data]
-            values = [item.get('stage_percent', 0) for item in state_data]
-            
-            color = self.colors[i % len(self.colors)]
-            ax.plot(years, values, marker='o', linewidth=3, markersize=8, 
-                   label=state, color=color)
-        
-        ax.set_xlabel('Year', fontsize=12, fontweight='bold')
-        ax.set_ylabel('Stage of Extraction (%)', fontsize=12, fontweight='bold')
-        ax.set_title(title, fontsize=14, fontweight='bold', pad=20)
+            return None
+
+        df = pd.DataFrame(data)
+
+        # Determine the grouping column (STATE or DISTRICT)
+        group_col = "DISTRICT" if "DISTRICT" in df.columns and df["DISTRICT"].notna().any() else "STATE"
+
+        # Get the appropriate field name (handle both NC and C)
+        value_col = self._get_metric_field(df, metric)
+
+        if value_col not in df.columns:
+            return None
+
+        # Create the chart
+        fig, ax = plt.subplots(figsize=(10, 6))
+
+        if chart_type == "bar":
+            df.plot(x=group_col, y=value_col, kind='bar', ax=ax, color='steelblue')
+        elif chart_type == "line":
+            df.plot(x='calendar_year', y=value_col, kind='line', ax=ax, marker='o')
+
+        ax.set_title(f"{metric.title()} Comparison")
+        ax.set_ylabel(value_col)
+        ax.grid(True, alpha=0.3)
+        plt.xticks(rotation=45, ha='right')
+        plt.tight_layout()
+
+        # Convert to base64 for web display
+        buffer = io.BytesIO()
+        plt.savefig(buffer, format='png', dpi=150, bbox_inches='tight')
+        buffer.seek(0)
+        image_base64 = base64.b64encode(buffer.read()).decode()
+        plt.close()
+
+        return f"data:image/png;base64,{image_base64}"
+
+    def create_trend_chart(self, data: List[Dict], metrics: List[str]):
+        """Create time series trend chart"""
+        if not data:
+            return None
+
+        df = pd.DataFrame(data)
+        df = df.sort_values('calendar_year')
+
+        fig, ax = plt.subplots(figsize=(12, 6))
+
+        for metric in metrics:
+            value_col = self._get_metric_field(df, metric)
+            if value_col in df.columns:
+                ax.plot(df['calendar_year'], df[value_col], marker='o', label=metric.title())
+
+        ax.set_xlabel('Year')
+        ax.set_ylabel('Value')
+        ax.set_title('Groundwater Trends Over Time')
         ax.legend()
         ax.grid(True, alpha=0.3)
-        
         plt.tight_layout()
-        return self._fig_to_base64(fig)
-    
-    def _create_bar_chart(self, data: List[Dict], title: str) -> str:
-        """Bar chart for comparisons"""
-        fig, ax = plt.subplots(figsize=(12, 7))
-        
-        states = [item.get('state', 'Unknown') for item in data]
-        values = [item.get('stage_percent', 0) for item in data]
-        
-        # Assign colors
-        colors = [self.colors[i % len(self.colors)] for i in range(len(states))]
-        
-        bars = ax.bar(states, values, color=colors, alpha=0.8)
-        
-        # Add value labels
-        for bar in bars:
-            height = bar.get_height()
-            ax.text(bar.get_x() + bar.get_width()/2., height + 0.5,
-                   f'{height:.1f}%', ha='center', va='bottom', fontweight='bold')
-        
-        ax.set_xlabel('States')
-        ax.set_ylabel('Stage of Extraction (%)')
-        ax.set_title(title)
-        plt.xticks(rotation=45)
-        ax.grid(True, alpha=0.3, axis='y')
-        
-        plt.tight_layout()
-        return self._fig_to_base64(fig)
-    
-    def _create_simple_table(self, data: List[Dict], title: str) -> str:
-        """Simple table for basic data display"""
-        fig, ax = plt.subplots(figsize=(12, 4))
-        
-        # Hide axes
-        ax.axis('tight')
-        ax.axis('off')
-        
-        # Prepare table data
-        table_data = []
-        headers = ['State', 'Year', 'Resource (BCM)', 'Extraction (BCM)', 'Stage %']
-        
-        for item in data:
-            row = [
-                item.get('state', 'N/A'),
-                str(item.get('year', 'N/A')),
-                f"{item.get('resource_bcm', 0):.2f}",
-                f"{item.get('extraction_bcm', 0):.2f}",
-                f"{item.get('stage_percent', 0):.1f}%"
-            ]
-            table_data.append(row)
-        
-        # Create table
-        table = ax.table(cellText=table_data, colLabels=headers, 
-                        cellLoc='center', loc='center',
-                        bbox=[0, 0, 1, 0.8])
-        
-        # Style table
-        table.auto_set_font_size(False)
-        table.set_fontsize(11)
-        table.scale(1, 2)
-        
-        # Title
-        ax.set_title(title, fontsize=14, fontweight='bold', pad=20)
-        
-        plt.tight_layout()
-        return self._fig_to_base64(fig)
-    
-    def _create_empty_chart(self, message: str) -> str:
-        """Empty chart with message"""
-        fig, ax = plt.subplots(figsize=(8, 4))
-        ax.text(0.5, 0.5, message, ha='center', va='center', 
-               transform=ax.transAxes, fontsize=12)
-        ax.set_facecolor('#f8f9fa')
-        ax.set_xticks([])
-        ax.set_yticks([])
-        plt.tight_layout()
-        return self._fig_to_base64(fig)
-    
-    def _fig_to_base64(self, fig) -> str:
-        """Convert figure to base64"""
-        buf = BytesIO()
-        fig.savefig(buf, format='png', dpi=100, bbox_inches='tight')
-        buf.seek(0)
-        img_base64 = base64.b64encode(buf.getvalue()).decode('utf-8')
-        plt.close(fig)
-        return img_base64
 
-# Utility function
-def create_visualization_from_query(parsed_query: Dict, data: List[Dict], query: str = "") -> str:
-    visualizer = SimpleVisualizer()
-    
-    # Create title
-    title_parts = []
-    if 'states' in parsed_query:
-        title_parts.append(" vs ".join(parsed_query['states']))
-    elif 'state' in parsed_query:
-        title_parts.append(parsed_query['state'])
-    
-    if 'year' in parsed_query:
-        title_parts.append(f"({parsed_query['year']})")
-    if 'year_from' in parsed_query and 'year_to' in parsed_query:
-        title_parts.append(f"({parsed_query['year_from']}-{parsed_query['year_to']})")
-    
-    title = "Groundwater Data " + " ".join(title_parts) if title_parts else "Groundwater Analysis"
-    
-    return visualizer.create_simple_chart(data, query, title)
+        buffer = io.BytesIO()
+        plt.savefig(buffer, format='png', dpi=150, bbox_inches='tight')
+        buffer.seek(0)
+        image_base64 = base64.b64encode(buffer.read()).decode()
+        plt.close()
+
+        return f"data:image/png;base64,{image_base64}"
+
+    def _get_metric_field(self, df: pd.DataFrame, metric: str) -> str:
+        """Get the appropriate field name for a metric, handling NC/C variants"""
+        metric_map = {
+            "rainfall": "Rainfall (mm)",
+            "extraction": "Ground Water Extraction for all uses (ha.m)",
+            "stage": "Stage of Ground Water Extraction (%) - Total",
+            "recharge": "Annual Ground water Recharge (ham) - Total",
+            "availability": "Net Annual Ground Water Availability for Future Use (ham) - Total"
+        }
+
+        base_field = metric_map.get(metric, "")
+
+        # Try NC first, then C, then Total
+        possible_fields = [
+            f"{base_field} - NC",
+            f"{base_field} - C",
+            f"{base_field} - Total"
+        ]
+
+        for field in possible_fields:
+            if field in df.columns:
+                return field
+
+        return base_field
+
+    def create_district_heatmap(self, data: List[Dict], metric: str):
+        """Create heatmap for district-level data"""
+        if not data:
+            return None
+
+        df = pd.DataFrame(data)
+        value_col = self._get_metric_field(df, metric)
+
+        if 'DISTRICT' not in df.columns or value_col not in df.columns:
+            return None
+
+        # Pivot for heatmap
+        pivot_df = df.pivot_table(
+            values=value_col,
+            index='DISTRICT',
+            columns='calendar_year',
+            aggfunc='first'
+        )
+
+        fig, ax = plt.subplots(figsize=(10, 8))
+        im = ax.imshow(pivot_df.values, cmap='YlOrRd', aspect='auto')
+
+        # Set ticks
+        ax.set_xticks(range(len(pivot_df.columns)))
+        ax.set_yticks(range(len(pivot_df.index)))
+        ax.set_xticklabels(pivot_df.columns)
+        ax.set_yticklabels(pivot_df.index)
+
+        plt.setp(ax.get_xticklabels(), rotation=45, ha="right")
+
+        # Add colorbar
+        plt.colorbar(im, ax=ax)
+        ax.set_title(f"{metric.title()} by District and Year")
+        plt.tight_layout()
+
+        buffer = io.BytesIO()
+        plt.savefig(buffer, format='png', dpi=150, bbox_inches='tight')
+        buffer.seek(0)
+        image_base64 = base64.b64encode(buffer.read()).decode()
+        plt.close()
+
+        return f"data:image/png;base64,{image_base64}"
+
+
+# Helper function
+def get_visualizer():
+    return GroundwaterVisualizer()

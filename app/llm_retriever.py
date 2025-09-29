@@ -32,7 +32,7 @@ Context:
 
 Question: {query}
 
-Answer in one clear, summarized response:
+Answer in one clear and small not so big, summarized response:
 """
     result = subprocess.run(
         ["ollama", "run", model_name],

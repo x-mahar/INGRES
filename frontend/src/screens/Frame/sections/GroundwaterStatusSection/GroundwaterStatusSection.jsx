@@ -6,15 +6,15 @@ import 'ol/ol.css';
 // Import the state data from the map component for state detection
 import { stateGroundwaterData, categoryColors } from './OpenLayersGroundwaterMap';
 
-// API configuration
+// API configuration - defined inline
 const API_BASE_URL = 'http://127.0.0.1:8000';
 
-// Updated API function to use the new /query endpoint
 const queryGroundwater = async (query) => {
   if (!query?.trim()) {
     return {
       answer: 'Please enter a valid query.',
       data: null,
+      image: null,
       error: 'Empty query'
     };
   }
@@ -44,34 +44,29 @@ const queryGroundwater = async (query) => {
     const data = await response.json();
     console.log('API Response:', data);
 
-    // Handle the API response format
-    let answer = 'No answer provided';
-
-    if (data.results && Array.isArray(data.results) && data.results.length > 0) {
-      const resultCount = data.results.length;
-      const firstResult = data.results[0];
-
-      if (firstResult) {
-        if (firstResult.state && firstResult.year) {
-          answer = `Here's the groundwater information for ${firstResult.state} in ${firstResult.year}:`;
-        } else {
-          answer = `Found ${resultCount} groundwater record${resultCount > 1 ? 's' : ''}:`;
-        }
-      }
-    } else if (data.answer) {
-      answer = data.answer;
-    } else if (data.parsed) {
-      answer = `Query processed successfully.`;
+    if (data.error) {
+      return {
+        answer: 'Sorry, there was an error processing your request.',
+        error: data.error,
+        data: null,
+        image: null,
+        originalData: data
+      };
     }
 
+    // Return structured response with image field captured
     return {
-      answer: answer,
-      source: data.source || 'database',
-      query: data.query || query,
-      data: {
-        parsed: data.parsed || null,
-        results: data.results || null
-      },
+      query: data.query,
+      intent: data.intent,
+      responseType: data.response_type,
+      chartType: data.chart_type,
+      metric: data.metric,
+      response: data.response,
+      dataCount: data.data_count,
+      image: data.image, // Capture image from API
+      answer: data.response || `Query processed: ${data.query}`,
+      data: data.data || null,
+      error: null,
       originalData: data
     };
 
@@ -80,7 +75,9 @@ const queryGroundwater = async (query) => {
     return {
       answer: 'Sorry, there was an error processing your request. Please try again later.',
       error: error.message,
-      data: null
+      data: null,
+      image: null,
+      originalData: null
     };
   }
 };
@@ -98,7 +95,7 @@ const CardContent = ({ children, className }) => (
   </div>
 );
 
-// Message component
+// Message component with proper image rendering
 const Message = ({ role, content, data, source }) => {
   if (role === 'user') {
     return (
@@ -118,36 +115,117 @@ const Message = ({ role, content, data, source }) => {
   }
 
   const renderDataContent = () => {
-    if (!data || (!data.results && !data.parsed)) return null;
+    if (!data) return null;
+
+    const parseGroundwaterResponse = (responseText) => {
+      if (!responseText) return [];
+
+      const dataPart = responseText.split(':')[1] || responseText;
+      const parts = dataPart.split(/(\p{Emoji_Presentation}|\p{Emoji}\uFE0F)/u).filter(part => part.trim());
+      const extractedData = [];
+
+      for (let i = 0; i < parts.length; i += 2) {
+        const emoji = parts[i]?.trim();
+        const text = parts[i + 1]?.trim();
+
+        if (emoji && text && text.includes(':')) {
+          const [label, value] = text.split(':').map(s => s.trim());
+          if (label && value) {
+            extractedData.push({ emoji, label, value });
+          }
+        }
+      }
+
+      if (extractedData.length === 0) {
+        const pattern = /(\p{Emoji_Presentation}|\p{Emoji}\uFE0F)\s*([^:]+):\s*([^🔄💰🌧️]+)/gu;
+        let match;
+        while ((match = pattern.exec(dataPart)) !== null) {
+          extractedData.push({
+            emoji: match[1],
+            label: match[2].trim(),
+            value: match[3].trim()
+          });
+        }
+      }
+
+      return extractedData;
+    };
+
+    const groundwaterData = data.response ? parseGroundwaterResponse(data.response) : [];
+    const imageData = data.image || data.originalData?.image || null;
 
     return (
       <div className="mt-6 space-y-4">
-        {data.results && data.results.length > 0 && (
-          <div className="space-y-4">
-            {data.results.map((result, index) => (
-              <div key={index} className="bg-gradient-to-br from-white to-gray-50 rounded-xl border border-gray-200 shadow-sm p-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {result.state && (
-                    <div className="bg-blue-50 rounded-lg p-4 border border-blue-100">
-                      <div className="text-xs font-medium text-blue-600 uppercase tracking-wide mb-1">State</div>
-                      <div className="text-lg font-semibold text-blue-900">{result.state}</div>
+        {/* Display text response if available */}
+        {data.response && groundwaterData.length > 0 && (
+          <div className="bg-gradient-to-br from-white to-gray-50 rounded-xl border border-gray-200 shadow-sm p-6">
+            <h4 className="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+              <Droplets className="w-5 h-5 mr-2 text-blue-600" />
+              Groundwater Status Details
+            </h4>
+
+            <div className="space-y-3">
+              {groundwaterData.map((item, index) => (
+                <div key={index} className="bg-white rounded-lg p-4 border border-gray-200 shadow-sm">
+                  <div className="flex justify-between items-start">
+                    <div className="flex-1">
+                      <div className="text-sm font-medium text-gray-600">
+                        {item.label}
+                      </div>
+                      <div className="text-lg font-bold text-gray-900 mt-1">
+                        {item.value}
+                      </div>
                     </div>
-                  )}
-                  {result.year && (
-                    <div className="bg-green-50 rounded-lg p-4 border border-green-100">
-                      <div className="text-xs font-medium text-green-600 uppercase tracking-wide mb-1">Year</div>
-                      <div className="text-lg font-semibold text-green-900">{result.year}</div>
-                    </div>
-                  )}
-                  {result.extraction_bcm && (
-                    <div className="bg-orange-50 rounded-lg p-4 border border-orange-100">
-                      <div className="text-xs font-medium text-orange-600 uppercase tracking-wide mb-1">Extraction</div>
-                      <div className="text-lg font-semibold text-orange-900">{result.extraction_bcm} BCM</div>
-                    </div>
-                  )}
+                  </div>
                 </div>
+              ))}
+            </div>
+
+            {groundwaterData.length === 0 && (
+              <div className="text-sm text-gray-800 leading-relaxed whitespace-pre-line bg-gray-50 rounded-lg p-4">
+                {data.response}
               </div>
-            ))}
+            )}
+          </div>
+        )}
+
+        {/* Display image if present */}
+        {imageData && (
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+            <h4 className="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+              <BarChart3 className="w-5 h-5 mr-2 text-green-600" />
+              {data.originalData?.chart_type ? 
+                `${data.originalData.chart_type.charAt(0).toUpperCase() + data.originalData.chart_type.slice(1)} Chart` : 
+                'Visualization'}
+              {data.originalData?.metric && ` - ${data.originalData.metric}`}
+            </h4>
+            <div className="flex justify-center bg-gray-50 rounded-lg p-4">
+              <img
+                src={imageData}
+                alt="Data visualization"
+                className="max-w-full h-auto rounded-lg shadow-md"
+                style={{ maxHeight: '500px' }}
+                onError={(e) => {
+                  console.error('Image failed to load');
+                  console.log('Image data length:', imageData?.length);
+                  console.log('Image data preview:', imageData?.substring(0, 100));
+                  e.target.style.display = 'none';
+                  const errorDiv = document.createElement('div');
+                  errorDiv.className = 'text-red-600 text-sm p-4';
+                  errorDiv.textContent = 'Failed to load image';
+                  e.target.parentElement.appendChild(errorDiv);
+                }}
+                onLoad={(e) => {
+                  console.log('Image loaded successfully');
+                  console.log('Image dimensions:', e.target.naturalWidth, 'x', e.target.naturalHeight);
+                }}
+              />
+            </div>
+            {data.originalData?.query && (
+              <div className="mt-4 text-xs text-gray-500 text-center">
+                Query: {data.originalData.query}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -188,7 +266,7 @@ export const GroundwaterStatusSection = ({
     {
       id: 1,
       role: 'assistant',
-      content: "Hello! I'm your Groundwater Assistant. I can help you with:\n\n• Groundwater data and statistics\n• State-wise groundwater maps\n• Definitions and explanations\n• Current exploitation levels\n\nTry asking:\n• 'Show me Punjab map' or 'Karnataka groundwater map'\n• 'What is BCM?'\n• 'Tell me about groundwater extraction'\n\nI have maps available for: Delhi, Punjab, Haryana, Rajasthan, Gujarat, Maharashtra, Tamil Nadu, Karnataka, Andhra Pradesh, Telangana, West Bengal, Uttar Pradesh, Bihar, Madhya Pradesh, Odisha, Kerala, Assam, Jharkhand, Chhattisgarh, Himachal Pradesh, Jammu and Kashmir, Uttarakhand, Goa, Tripura, Manipur, Meghalaya, Nagaland, Arunachal Pradesh, Mizoram, Sikkim, Chandigarh, Puducherry, Andaman and Nicobar Islands, Lakshadweep, Dadra and Nagar Haveli and Daman and Diu, and Ladakh."
+      content: "Hello! I'm your Groundwater Assistant. I can help you with:\n\n• Groundwater data and statistics\n• State-wise groundwater maps\n• Rainfall charts and visualizations\n• Definitions and explanations\n• Current exploitation levels\n\nTry asking:\n• 'Show rainfall chart for Central Delhi 2023'\n• 'Show me Punjab map' or 'Karnataka groundwater map'\n• 'What is BCM?'\n• 'Tell me about groundwater extraction'\n\nI have maps available for: Delhi, Punjab, Haryana, Rajasthan, Gujarat, Maharashtra, Tamil Nadu, Karnataka, Andhra Pradesh, Telangana, West Bengal, Uttar Pradesh, Bihar, Madhya Pradesh, Odisha, Kerala, Assam, Jharkhand, Chhattisgarh, Himachal Pradesh, Jammu and Kashmir, Uttarakhand, Goa, Tripura, Manipur, Meghalaya, Nagaland, Arunachal Pradesh, Mizoram, Sikkim, Chandigarh, Puducherry, Andaman and Nicobar Islands, Lakshadweep, Dadra and Nagar Haveli and Daman and Diu, and Ladakh."
     }
   ]);
   
@@ -226,108 +304,9 @@ export const GroundwaterStatusSection = ({
       'chennai': 'Tamil Nadu',
       'hyderabad': 'Telangana',
       'kolkata': 'West Bengal',
-      'lucknow': 'Uttar Pradesh',
-      'kanpur': 'Uttar Pradesh',
-      'agra': 'Uttar Pradesh',
-      'varanasi': 'Uttar Pradesh',
-      'patna': 'Bihar',
-      'gaya': 'Bihar',
-      'bhagalpur': 'Bihar',
-      'muzaffarpur': 'Bihar',
-      'bhopal': 'Madhya Pradesh',
-      'indore': 'Madhya Pradesh',
-      'jabalpur': 'Madhya Pradesh',
-      'gwalior': 'Madhya Pradesh',
-      'bhubaneswar': 'Odisha',
-      'cuttack': 'Odisha',
-      'rourkela': 'Odisha',
-      'sambalpur': 'Odisha',
-      'thiruvananthapuram': 'Kerala',
-      'trivandrum': 'Kerala',
-      'kochi': 'Kerala',
-      'cochin': 'Kerala',
-      'kozhikode': 'Kerala',
-      'calicut': 'Kerala',
-      'thrissur': 'Kerala',
-      'trichur': 'Kerala',
-      'guwahati': 'Assam',
-      'silchar': 'Assam',
-      'dibrugarh': 'Assam',
-      'jorhat': 'Assam',
-      'ranchi': 'Jharkhand',
-      'jamshedpur': 'Jharkhand',
-      'dhanbad': 'Jharkhand',
-      'bokaro': 'Jharkhand',
-      'raipur': 'Chhattisgarh',
-      'bhilai': 'Chhattisgarh',
-      'bilaspur': 'Chhattisgarh',
-      'korba': 'Chhattisgarh',
-      'shimla': 'Himachal Pradesh',
-      'mandi': 'Himachal Pradesh',
-      'dharamsala': 'Himachal Pradesh',
-      'solan': 'Himachal Pradesh',
-      'srinagar': 'Jammu and Kashmir',
-      'jammu': 'Jammu and Kashmir',
-      'anantnag': 'Jammu and Kashmir',
-      'baramulla': 'Jammu and Kashmir',
-      'dehradun': 'Uttarakhand',
-      'haridwar': 'Uttarakhand',
-      'nainital': 'Uttarakhand',
-      'almora': 'Uttarakhand',
-      'panaji': 'Goa',
-      'panjim': 'Goa',
-      'margao': 'Goa',
-      'vasco': 'Goa',
-      'agartala': 'Tripura',
-      'udaipur tripura': 'Tripura',
-      'imphal': 'Manipur',
-      'thoubal': 'Manipur',
-      'churachandpur': 'Manipur',
-      'bishnupur': 'Manipur',
-      'shillong': 'Meghalaya',
-      'tura': 'Meghalaya',
-      'jowai': 'Meghalaya',
-      'nongpoh': 'Meghalaya',
-      'kohima': 'Nagaland',
-      'dimapur': 'Nagaland',
-      'mokokchung': 'Nagaland',
-      'tuensang': 'Nagaland',
-      'itanagar': 'Arunachal Pradesh',
-      'naharlagun': 'Arunachal Pradesh',
-      'pasighat': 'Arunachal Pradesh',
-      'tawang': 'Arunachal Pradesh',
-      'aizawl': 'Mizoram',
-      'lunglei': 'Mizoram',
-      'saiha': 'Mizoram',
-      'champhai': 'Mizoram',
-      'gangtok': 'Sikkim',
-      'namchi': 'Sikkim',
-      'gyalshing': 'Sikkim',
-      'mangan': 'Sikkim',
-      'chandigarh': 'Chandigarh',
-      'sector 17': 'Chandigarh',
-      'sector 22': 'Chandigarh',
-      'sector 35': 'Chandigarh',
-      'puducherry': 'Puducherry',
-      'pondicherry': 'Puducherry',
-      'karaikal': 'Puducherry',
-      'mahe': 'Puducherry',
-      'port blair': 'Andaman and Nicobar Islands',
-      'car nicobar': 'Andaman and Nicobar Islands',
-      'mayabunder': 'Andaman and Nicobar Islands',
-      'diglipur': 'Andaman and Nicobar Islands',
-      'kavaratti': 'Lakshadweep',
-      'agatti': 'Lakshadweep',
-      'minicoy': 'Lakshadweep',
-      'amini': 'Lakshadweep',
-      'daman': 'Dadra and Nagar Haveli and Daman and Diu',
-      'diu': 'Dadra and Nagar Haveli and Daman and Diu',
-      'silvassa': 'Dadra and Nagar Haveli and Daman and Diu',
-      'amli': 'Dadra and Nagar Haveli and Daman and Diu',
-      'leh': 'Ladakh',
-      'kargil': 'Ladakh',
-      'nubra': 'Ladakh',
-      'zanskar': 'Ladakh'
+      'delhi': 'Delhi',
+      'new delhi': 'Delhi',
+      'central delhi': 'Delhi'
     };
     
     for (const [key, state] of Object.entries(stateVariations)) {
@@ -383,7 +362,9 @@ export const GroundwaterStatusSection = ({
 
     const mapKeywords = ['map', 'show map', 'show me', 'display map', 'view map', 'groundwater map'];
     const isMapRequest = mapKeywords.some(keyword => 
-      userInputValue.toLowerCase().includes(keyword.toLowerCase())
+      userInputValue.toLowerCase().includes(keyword.toLowerCase()) &&
+      !userInputValue.toLowerCase().includes('chart') &&
+      !userInputValue.toLowerCase().includes('graph')
     );
     
     const detectedState = detectStateFromQuery(userInputValue);
@@ -407,16 +388,24 @@ export const GroundwaterStatusSection = ({
 
     try {
       const response = await queryGroundwater(userInputValue);
+      console.log('API Response received:', response);
+      
       const assistantMessage = {
         id: Date.now() + 1,
         role: 'assistant',
         content: response.answer || "I received your query but couldn't provide a proper response.",
         source: response.source,
-        data: response.data
+        data: {
+          response: response.response,
+          image: response.image,
+          originalData: response.originalData
+        }
       };
 
+      console.log('Assistant message created:', assistantMessage);
       setMessages(prev => [...prev, assistantMessage]);
     } catch (error) {
+      console.error('Error in handleSendMessage:', error);
       const errorMessage = {
         id: Date.now() + 1,
         role: 'assistant',
@@ -437,7 +426,6 @@ export const GroundwaterStatusSection = ({
 
   return (
     <div className="flex flex-col h-full bg-white max-w-full">
-      {/* Header */}
       <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-slate-50 flex-shrink-0">
         <h2 className="text-lg font-semibold text-slate-800 flex items-center">
           <Droplets className="w-5 h-5 mr-2 text-slate-800" />
@@ -463,13 +451,12 @@ export const GroundwaterStatusSection = ({
                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
             }`}
           >
-            <Navigation className="w-4 h-4 mr-1  " />
+            <Navigation className="w-4 h-4 mr-1" />
             Map
           </button>
         </div>
       </div>
 
-      {/* Content Area */}
       <div className="flex-1 min-h-0">
         {currentView === 'chat' ? (
           <div className="w-full h-full bg-white flex flex-col min-h-0">
@@ -488,7 +475,7 @@ export const GroundwaterStatusSection = ({
                   {isLoading && (
                     <div className="flex items-start gap-3 mb-4">
                       <div className="w-8 h-8 bg-slate-800 rounded-full flex items-center justify-center flex-shrink-0">
-                      <Droplets className="w-4 h-4 text-white" />
+                        <Droplets className="w-4 h-4 text-white" />
                       </div>
                       <div className="flex-1 max-w-[85%]">
                         <Card className="bg-slate-100 border-slate-200">
@@ -513,7 +500,7 @@ export const GroundwaterStatusSection = ({
                 <div className="relative flex-1">
                   <input
                     className="w-full pl-4 pr-4 py-3 rounded-xl border-2 border-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 text-sm shadow-sm"
-                    placeholder="Ask about groundwater or request a state map (e.g., 'Show me Punjab map')..."
+                    placeholder="Ask about groundwater or request a chart/map (e.g., 'Show rainfall chart for Central Delhi 2023')..."
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
@@ -549,5 +536,5 @@ export const GroundwaterStatusSection = ({
     </div>
   );
 };
-export default GroundwaterStatusSection;
 
+export default GroundwaterStatusSection;

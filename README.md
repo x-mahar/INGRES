@@ -211,9 +211,7 @@ All responses include natural language explanations for non-technical users
 
 🔮 Future Enhancements
 
-Integration with LLM for advanced query understanding
 Real-time data updates from INGRES portal
-Interactive visualization dashboards
 Multi-language support
 Historical trend analysis with ML predictions
 Export reports in PDF/Excel formats
@@ -221,7 +219,7 @@ Export reports in PDF/Excel formats
 
 👥 Team
 
-Backend developers working on Python/FastAPI
-Frontend team will integrate with API endpoints
-Data team managing groundwater datasets
+Backend developers working on Python/FastAPI: Nitin, Nakul
+Frontend team integrate with API endpoints: Krishna, prakriti
+Data team managing groundwater datasets: Sarovar, Rajan
 

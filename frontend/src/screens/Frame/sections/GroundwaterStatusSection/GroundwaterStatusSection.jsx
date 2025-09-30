@@ -194,8 +194,8 @@ const Message = ({ role, content, data, source }) => {
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
             <h4 className="text-lg font-semibold text-gray-800 mb-4 flex items-center">
               <BarChart3 className="w-5 h-5 mr-2 text-green-600" />
-              {data.originalData?.chart_type ? 
-                `${data.originalData.chart_type.charAt(0).toUpperCase() + data.originalData.chart_type.slice(1)} Chart` : 
+              {data.originalData?.chart_type ?
+                `${data.originalData.chart_type.charAt(0).toUpperCase() + data.originalData.chart_type.slice(1)} Chart` :
                 'Visualization'}
               {data.originalData?.metric && ` - ${data.originalData.metric}`}
             </h4>
@@ -257,10 +257,10 @@ const Message = ({ role, content, data, source }) => {
   );
 };
 
-export const GroundwaterStatusSection = ({ 
-  isMobile = false, 
-  isSidebarOpen = false, 
-  onToggleSidebar = () => {} 
+export const GroundwaterStatusSection = ({
+  isMobile = false,
+  isSidebarOpen = false,
+  onToggleSidebar = () => {}
 }) => {
   const [messages, setMessages] = useState([
     {
@@ -269,7 +269,7 @@ export const GroundwaterStatusSection = ({
       content: "Hello! I'm your Groundwater Assistant. I can help you with:\n\n• Groundwater data and statistics\n• State-wise groundwater maps\n• Rainfall charts and visualizations\n• Definitions and explanations\n• Current exploitation levels\n\nTry asking:\n• 'Show rainfall chart for Central Delhi 2023'\n• 'Show me Punjab map' or 'Karnataka groundwater map'\n• 'What is BCM?'\n• 'Tell me about groundwater extraction'\n\nI have maps available for: Delhi, Punjab, Haryana, Rajasthan, Gujarat, Maharashtra, Tamil Nadu, Karnataka, Andhra Pradesh, Telangana, West Bengal, Uttar Pradesh, Bihar, Madhya Pradesh, Odisha, Kerala, Assam, Jharkhand, Chhattisgarh, Himachal Pradesh, Jammu and Kashmir, Uttarakhand, Goa, Tripura, Manipur, Meghalaya, Nagaland, Arunachal Pradesh, Mizoram, Sikkim, Chandigarh, Puducherry, Andaman and Nicobar Islands, Lakshadweep, Dadra and Nagar Haveli and Daman and Diu, and Ladakh."
     }
   ]);
-  
+
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [currentView, setCurrentView] = useState('chat');
@@ -288,13 +288,13 @@ export const GroundwaterStatusSection = ({
   const detectStateFromQuery = (query) => {
     const queryLower = query.toLowerCase();
     const availableStates = Object.keys(stateGroundwaterData);
-    
+
     for (const state of availableStates) {
       if (queryLower.includes(state.toLowerCase())) {
         return state;
       }
     }
-    
+
     const stateVariations = {
       'ap': 'Andhra Pradesh',
       'tn': 'Tamil Nadu',
@@ -308,13 +308,13 @@ export const GroundwaterStatusSection = ({
       'new delhi': 'Delhi',
       'central delhi': 'Delhi'
     };
-    
+
     for (const [key, state] of Object.entries(stateVariations)) {
       if (queryLower.includes(key)) {
         return state;
       }
     }
-    
+
     return null;
   };
 
@@ -322,14 +322,14 @@ export const GroundwaterStatusSection = ({
     if (stateGroundwaterData[stateName]) {
       setSelectedMapState(stateName);
       setCurrentView('map');
-      
+
       const mapMessage = {
         id: Date.now() + 1,
         role: 'assistant',
         content: `Displaying groundwater exploitation map for ${stateName}. The map shows different areas color-coded by their groundwater exploitation status:\n\n🟢 Safe: < 70% exploitation\n🟡 Semi Critical: 70-90% exploitation  \n🔴 Critical: 90-100% exploitation\n🔴 Over Exploited: > 100% exploitation\n\nYou can use the controls to filter by category and switch between different states.`,
         timestamp: new Date().toISOString()
       };
-      
+
       setMessages(prev => [...prev, mapMessage]);
     } else {
       const availableStates = Object.keys(stateGroundwaterData);
@@ -339,7 +339,7 @@ export const GroundwaterStatusSection = ({
         content: `I don't have groundwater map data for ${stateName} yet. Available states are: ${availableStates.join(', ')}.\n\nTry asking for one of these states instead!`,
         timestamp: new Date().toISOString()
       };
-      
+
       setMessages(prev => [...prev, errorMessage]);
     }
   };
@@ -361,12 +361,12 @@ export const GroundwaterStatusSection = ({
     setIsLoading(true);
 
     const mapKeywords = ['map', 'show map', 'show me', 'display map', 'view map', 'groundwater map'];
-    const isMapRequest = mapKeywords.some(keyword => 
+    const isMapRequest = mapKeywords.some(keyword =>
       userInputValue.toLowerCase().includes(keyword.toLowerCase()) &&
       !userInputValue.toLowerCase().includes('chart') &&
       !userInputValue.toLowerCase().includes('graph')
     );
-    
+
     const detectedState = detectStateFromQuery(userInputValue);
 
     if (isMapRequest && detectedState) {
@@ -389,7 +389,7 @@ export const GroundwaterStatusSection = ({
     try {
       const response = await queryGroundwater(userInputValue);
       console.log('API Response received:', response);
-      
+
       const assistantMessage = {
         id: Date.now() + 1,
         role: 'assistant',

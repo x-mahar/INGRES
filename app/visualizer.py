@@ -55,22 +55,57 @@ class GroundwaterVisualizer:
             return None
 
         df = pd.DataFrame(data)
+
+        # Ensure we have calendar_year column
+        if 'calendar_year' not in df.columns:
+            print("Error: No calendar_year column in data")
+            return None
+
         df = df.sort_values('calendar_year')
+
+        # Check if we have actual year data
+        if df['calendar_year'].isna().all():
+            print("Error: All calendar_year values are null")
+            return None
 
         fig, ax = plt.subplots(figsize=(12, 6))
 
+        # Plot each metric
+        plotted_any = False
         for metric in metrics:
             value_col = self._get_metric_field(df, metric)
             if value_col in df.columns:
-                ax.plot(df['calendar_year'], df[value_col], marker='o', label=metric.title())
+                # Filter out null values
+                plot_df = df[df[value_col].notna()].copy()
+                if len(plot_df) > 0:
+                    ax.plot(plot_df['calendar_year'], plot_df[value_col],
+                            marker='o', label=metric.title(), linewidth=2, markersize=8)
+                    plotted_any = True
+                else:
+                    print(f"No non-null values for {metric} ({value_col})")
+            else:
+                print(f"Column {value_col} not found for metric {metric}")
 
-        ax.set_xlabel('Year')
-        ax.set_ylabel('Value')
-        ax.set_title('Groundwater Trends Over Time')
-        ax.legend()
+        if not plotted_any:
+            print("Error: No data was plotted")
+            plt.close()
+            return None
+
+        # Set labels and title
+        ax.set_xlabel('Year', fontsize=12)
+        ax.set_ylabel('Value', fontsize=12)
+        ax.set_title('Groundwater Trends Over Time', fontsize=14, fontweight='bold')
+
+        # Format x-axis to show years as integers
+        ax.xaxis.set_major_locator(plt.MaxNLocator(integer=True))
+
+        # Add legend and grid
+        ax.legend(loc='best')
         ax.grid(True, alpha=0.3)
+
         plt.tight_layout()
 
+        # Convert to base64
         buffer = io.BytesIO()
         plt.savefig(buffer, format='png', dpi=150, bbox_inches='tight')
         buffer.seek(0)
@@ -84,23 +119,34 @@ class GroundwaterVisualizer:
         metric_map = {
             "rainfall": "Rainfall (mm)",
             "extraction": "Ground Water Extraction for all uses (ha.m)",
-            "stage": "Stage of Ground Water Extraction (%) - Total",
-            "recharge": "Annual Ground water Recharge (ham) - Total",
-            "availability": "Net Annual Ground Water Availability for Future Use (ham) - Total"
+            "stage": "Stage of Ground Water Extraction (%)",
+            "recharge": "Annual Ground water Recharge (ham)",
+            "availability": "Net Annual Ground Water Availability for Future Use (ham)"
         }
 
         base_field = metric_map.get(metric, "")
 
-        # Try NC first, then C, then Total
+        # Try different suffix combinations
         possible_fields = [
-            f"{base_field} - NC",
+            f"{base_field} - Total - Total",
+            f"{base_field} - C - Total",
+            f"{base_field} - NC - Total",
+            f"{base_field} - Total - C",
+            f"{base_field} - Total - NC",
             f"{base_field} - C",
-            f"{base_field} - Total"
+            f"{base_field} - NC",
+            f"{base_field} - Total",
+            base_field
         ]
 
         for field in possible_fields:
             if field in df.columns:
                 return field
+
+        # Debug: print available columns if no match
+        print(f"Could not find field for metric '{metric}'")
+        print(f"Looking for patterns of: {base_field}")
+        print(f"Available columns containing '{metric}': {[col for col in df.columns if metric in col.lower()]}")
 
         return base_field
 

@@ -59,57 +59,63 @@ class DatabaseHelper:
                 year_query["$lte"] = int(params["year_to"])
             query["calendar_year"] = year_query
 
+    # def _build_projection(self, params: Dict) -> Optional[Dict]:
+    #     """Build field projection based on requested metrics - handles both NC and C suffixes"""
+    #     if "metrics" not in params or not params["metrics"]:
+    #         return None  # Return all fields
+    #
+    #     # Map metric names to field patterns (without NC/C suffix)
+    #     metric_field_patterns = {
+    #         "rainfall": ["Rainfall (mm)"],
+    #         "recharge": [
+    #             "Ground Water Recharge (ham) - Rainfall Recharge",
+    #             "Annual Ground water Recharge (ham) - Total"
+    #         ],
+    #         "extraction": [
+    #             "Ground Water Extraction for all uses (ha.m) - Domestic",
+    #             "Ground Water Extraction for all uses (ha.m) - Industrial",
+    #             "Ground Water Extraction for all uses (ha.m) - Irrigation",
+    #             "Ground Water Extraction for all uses (ha.m)"
+    #         ],
+    #         "stage": [
+    #             "Stage of Ground Water Extraction (%) - Total"
+    #         ],
+    #         "availability": [
+    #             "Annual Extractable Ground water Resource (ham) - Total",
+    #             "Net Annual Ground Water Availability for Future Use (ham) - Total"
+    #         ],
+    #         "resource": [
+    #             "Total Ground Water Availability in the area (ham) - Other Parameters Present - Fresh"
+    #         ],
+    #         "canals": [
+    #             "Ground Water Recharge (ham) - Canals"
+    #         ]
+    #     }
+    #
+    #     # Always include STATE, DISTRICT, and year fields
+    #     projection = {
+    #         "STATE": 1,
+    #         "DISTRICT": 1,
+    #         "assessment_year": 1,
+    #         "calendar_year": 1
+    #     }
+    #
+    #     # Add requested metric fields (with both NC and C variations)
+    #     for metric in params["metrics"]:
+    #         if metric in metric_field_patterns:
+    #             for pattern in metric_field_patterns[metric]:
+    #                 # Add both NC and C versions
+    #                 projection[f"{pattern} - NC"] = 1
+    #                 projection[f"{pattern} - C"] = 1
+    #                 projection[f"{pattern} - Total"] = 1
+    #
+    #     return projection if len(projection) > 4 else None
+
     def _build_projection(self, params: Dict) -> Optional[Dict]:
         """Build field projection based on requested metrics - handles both NC and C suffixes"""
-        if "metrics" not in params or not params["metrics"]:
-            return None  # Return all fields
-
-        # Map metric names to field patterns (without NC/C suffix)
-        metric_field_patterns = {
-            "rainfall": ["Rainfall (mm)"],
-            "recharge": [
-                "Ground Water Recharge (ham) - Rainfall Recharge",
-                "Annual Ground water Recharge (ham) - Total"
-            ],
-            "extraction": [
-                "Ground Water Extraction for all uses (ha.m) - Domestic",
-                "Ground Water Extraction for all uses (ha.m) - Industrial",
-                "Ground Water Extraction for all uses (ha.m) - Irrigation",
-                "Ground Water Extraction for all uses (ha.m)"
-            ],
-            "stage": [
-                "Stage of Ground Water Extraction (%) - Total"
-            ],
-            "availability": [
-                "Annual Extractable Ground water Resource (ham) - Total",
-                "Net Annual Ground Water Availability for Future Use (ham) - Total"
-            ],
-            "resource": [
-                "Total Ground Water Availability in the area (ham) - Other Parameters Present - Fresh"
-            ],
-            "canals": [
-                "Ground Water Recharge (ham) - Canals"
-            ]
-        }
-
-        # Always include STATE, DISTRICT, and year fields
-        projection = {
-            "STATE": 1,
-            "DISTRICT": 1,
-            "assessment_year": 1,
-            "calendar_year": 1
-        }
-
-        # Add requested metric fields (with both NC and C variations)
-        for metric in params["metrics"]:
-            if metric in metric_field_patterns:
-                for pattern in metric_field_patterns[metric]:
-                    # Add both NC and C versions
-                    projection[f"{pattern} - NC"] = 1
-                    projection[f"{pattern} - C"] = 1
-                    projection[f"{pattern} - Total"] = 1
-
-        return projection if len(projection) > 4 else None
+        # Return all fields to avoid field name truncation issues
+        # Projection optimization can be added later if needed for performance
+        return None
 
     def get_normalized_value(self, doc: Dict, field_base: str) -> Any:
         """Get value from either NC or C field variant"""

@@ -24,8 +24,8 @@ The system provides:
 `-Tell me about groundwater sustainability`
 `-What factors affect groundwater availability?`
 3. Hybrid Query (Text + Graph)
-`-Show rainfall chart for Central Delhi 2023`
-`-Plot extraction trend in Dehradun from 2020 to 2023`
+`-Show rainfall chart for Central Delhi 2024`
+`-Plot extraction trend in Dehradun from 2021 to 2024`
 `-Display bar graph of groundwater stage in Haridwar`
 `-Visualize rainfall data for Delhi 2024`
 `-Create a graph showing extraction in Uttarakhand districts`

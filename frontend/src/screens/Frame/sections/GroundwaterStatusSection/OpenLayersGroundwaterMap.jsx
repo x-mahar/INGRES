@@ -1344,22 +1344,6 @@ export const stateGroundwaterData = {
     { name: 'Kachigam', lon: 72.8700, lat: 20.4000, category: 'Critical', level: '84%' },
     { name: 'Moti Daman', lon: 72.8400, lat: 20.4200, category: 'Critical', level: '86%' }
   ],
-  'Kerala': [
-    { name: 'Thiruvananthapuram', lon: 76.9500, lat: 8.5200, category: 'Safe', level: '58%' },
-    { name: 'Kochi', lon: 76.2700, lat: 9.9300, category: 'Semi Critical', level: '74%' },
-    { name: 'Kozhikode', lon: 75.7800, lat: 11.2500, category: 'Safe', level: '62%' },
-    { name: 'Kollam', lon: 76.6100, lat: 8.8800, category: 'Safe', level: '65%' },
-    { name: 'Thrissur', lon: 76.2100, lat: 10.5200, category: 'Safe', level: '68%' },
-    { name: 'Alappuzha', lon: 76.3300, lat: 9.4900, category: 'Semi Critical', level: '72%' },
-    { name: 'Palakkad', lon: 76.6500, lat: 10.7800, category: 'Safe', level: '69%' },
-    { name: 'Malappuram', lon: 76.0700, lat: 11.0700, category: 'Safe', level: '64%' },
-    { name: 'Kannur', lon: 75.3700, lat: 11.8700, category: 'Safe', level: '61%' },
-    { name: 'Kasaragod', lon: 74.9800, lat: 12.5000, category: 'Safe', level: '59%' },
-    { name: 'Kottayam', lon: 76.5200, lat: 9.5900, category: 'Safe', level: '66%' },
-    { name: 'Idukki', lon: 77.0800, lat: 9.8500, category: 'Safe', level: '55%' },
-    { name: 'Pathanamthitta', lon: 76.7800, lat: 9.2700, category: 'Safe', level: '63%' },
-    { name: 'Wayanad', lon: 76.1300, lat: 11.6800, category: 'Safe', level: '57%' }
-  ],
   'Ladakh': [
     { name: 'Leh', lon: 77.5800, lat: 34.1500, category: 'Safe', level: '12%' },
     { name: 'Kargil', lon: 76.1100, lat: 34.5700, category: 'Safe', level: '15%' },
@@ -1576,5 +1560,7 @@ const OpenLayersGroundwaterMap = ({ selectedCategory, setSelectedCategory, selec
     </div>
   );
 };
+
+
 
 export default OpenLayersGroundwaterMap;

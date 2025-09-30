@@ -121,7 +121,7 @@ export const Frame = () => {
             right: '24px'
           }}
         >
-          <Droplets className="w-5 h-5 text-white mx-auto" />
+          <Droplets className="w-8 h-8 text-white  mx-auto" />
         </button>
       )}
 
@@ -139,33 +139,7 @@ export const Frame = () => {
           </p>
         </div>
       </div>
-      <style jsx>{`
-        // .chatbot-bg {
-        //   position: relative;
-        //   font-family: 'Georgia', 'Times New Roman', serif;
-        // }
-
-        // .chatbot-bg img {
-        //   position: fixed;
-        //   top: 0;
-        //   left: 0;
-        //   width: 100%;
-        //   height: 100%;
-        //   object-fit: cover;
-        //   z-index: 1;
-        //   opacity: 1;
-        //   transition: opacity 0.4s ease-in-out;
-        // }
-
-        // .chatbot-bg.chat-open img {
-        //   opacity: 0.2;
-        // }
-
-        // .chatbot-content {
-        //   position: relative;
-        //   z-index: 2;
-        // }
-
+      <style>{`
         .chat-scroll-container {
           overflow-y: auto !important;
           scroll-behavior: smooth;
